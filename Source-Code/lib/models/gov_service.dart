@@ -24,6 +24,8 @@ class GovService {
     required this.eligibility,
     required this.steps,
     required this.requiredDocIds,
+    required this.officialPortalName,
+    required this.officialUrl,
     this.isOnlineAvailable = true,
     this.tips = '',
   });
@@ -38,6 +40,8 @@ class GovService {
   final List<String> eligibility;
   final List<String> steps;
   final List<String> requiredDocIds;
+  final String officialPortalName;
+  final String officialUrl;
   final bool isOnlineAvailable;
   final String tips;
 }

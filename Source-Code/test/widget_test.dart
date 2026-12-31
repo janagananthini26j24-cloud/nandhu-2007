@@ -95,6 +95,8 @@ void main() {
 
     await tester.tap(find.text('Aadhaar'));
     await tester.pumpAndSettle();
+    expect(find.text('Official Website'), findsOneWidget);
+    expect(find.text('https://uidai.gov.in'), findsOneWidget);
     expect(find.text('Eligibility'), findsOneWidget);
     expect(find.text('Required Documents'), findsOneWidget);
     expect(find.text('Application Procedures'), findsOneWidget);
@@ -245,6 +247,34 @@ void main() {
     expect(find.text('Completed Activities'), findsOneWidget);
     expect(find.text('Tasks Finished'), findsOneWidget);
     expect(find.text('Done'), findsWidgets);
+  });
+
+  testWidgets('Help & Guidance page shows English and Tamil procedures',
+      (tester) async {
+    final controller = CivoraController();
+    await controller.init();
+
+    await tester.pumpWidget(
+      CivoraApp(
+        controller: controller,
+        showSplash: false,
+        showOnboarding: false,
+        showLogin: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.help_outline_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Help & Guidance'), findsOneWidget);
+    expect(find.text('Aadhaar Enrollment & Address Update'), findsOneWidget);
+    expect(find.text('ஆதார் பதிவு மற்றும் முகவரி மாற்றம்'), findsOneWidget);
+
+    await tester.tap(find.text('தமிழ்'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aadhaar Enrollment & Address Update'), findsNothing);
+    expect(find.text('ஆதார் பதிவு மற்றும் முகவரி மாற்றம்'), findsOneWidget);
   });
 
   testWidgets('Onboarding screens explain services, planning, and tracking',

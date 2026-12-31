@@ -4,6 +4,7 @@ import '../data/civic_catalog.dart';
 import '../models/gov_service.dart';
 import '../providers/civora_controller.dart';
 import '../widgets/status_badge.dart';
+import 'help_screen.dart';
 import 'service_detail_screen.dart';
 
 class ServicesScreen extends StatefulWidget {
@@ -64,6 +65,17 @@ class _ServicesScreenState extends State<ServicesScreen> {
           'Government Services',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Help & Guidance (English / தமிழ்)',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const HelpScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.help_outline_rounded),
+          ),
+        ],
       ),
       body: Column(
         children: [

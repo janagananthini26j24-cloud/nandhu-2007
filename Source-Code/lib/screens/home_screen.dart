@@ -5,6 +5,7 @@ import '../providers/civora_controller.dart';
 import '../utils/date_utils.dart';
 import 'add_task_screen.dart';
 import 'completed_tasks_screen.dart';
+import 'help_screen.dart';
 import 'service_detail_screen.dart';
 import 'upcoming_activities_screen.dart';
 
@@ -53,6 +54,15 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Help & Guidance (English / தமிழ்)',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const HelpScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.help_outline_rounded),
+          ),
           IconButton(
             tooltip: 'Task Reminders',
             onPressed: () => _showRemindersSheet(context),

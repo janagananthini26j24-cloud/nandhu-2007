@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/document_item.dart';
 import '../models/gov_service.dart';
@@ -30,6 +32,31 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
   void dispose() {
     _noteController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openOfficialWebsite(BuildContext context) async {
+    final uri = Uri.parse(widget.service.officialUrl);
+    final launched = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open ${widget.service.officialUrl}'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _copyOfficialUrl(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: widget.service.officialUrl));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Copied ${widget.service.officialUrl}'),
+      ),
+    );
   }
 
   @override
@@ -150,6 +177,66 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                           ),
                         ),
                       ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              _DetailSectionHeader(
+                icon: Icons.public_rounded,
+                title: 'Official Website',
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.verified_outlined,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              widget.service.officialPortalName,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.service.officialUrl,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _openOfficialWebsite(context),
+                              icon: const Icon(Icons.open_in_new, size: 18),
+                              label: const Text('Visit Portal'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.outlined(
+                            tooltip: 'Copy official URL',
+                            onPressed: () => _copyOfficialUrl(context),
+                            icon: const Icon(Icons.copy_outlined, size: 18),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -360,6 +447,31 @@ class _DetailSectionHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
 
+  Future<void> _openOfficialWebsite(BuildContext context) async {
+    final uri = Uri.parse(widget.service.officialUrl);
+    final launched = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open ${widget.service.officialUrl}'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _copyOfficialUrl(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: widget.service.officialUrl));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Copied ${widget.service.officialUrl}'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -393,6 +505,31 @@ class _InfoChip extends StatelessWidget {
 
   final IconData icon;
   final String label;
+
+  Future<void> _openOfficialWebsite(BuildContext context) async {
+    final uri = Uri.parse(widget.service.officialUrl);
+    final launched = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open ${widget.service.officialUrl}'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _copyOfficialUrl(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: widget.service.officialUrl));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Copied ${widget.service.officialUrl}'),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
