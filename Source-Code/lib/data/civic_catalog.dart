@@ -91,6 +91,8 @@ abstract final class CivicCatalog {
         'Original Proof of Identity and Proof of Address required for updates',
       ],
       requiredDocIds: ['national_id', 'proof_address', 'birth_cert'],
+      officialPortalName: 'UIDAI Official Portal',
+      officialUrl: 'https://uidai.gov.in',
       isOnlineAvailable: true,
       tips: 'Address updates can be submitted online if your mobile number is linked to Aadhaar.',
       steps: [
@@ -116,6 +118,8 @@ abstract final class CivicCatalog {
         'Must not already hold an active PAN (holding two PANs is not permitted)',
       ],
       requiredDocIds: ['aadhaar_card', 'proof_address', 'passport_photo'],
+      officialPortalName: 'Income Tax e-Filing Portal',
+      officialUrl: 'https://www.incometax.gov.in',
       isOnlineAvailable: true,
       tips: 'Use Aadhaar e-KYC for paperless instant e-PAN generation within hours.',
       steps: [
@@ -141,6 +145,8 @@ abstract final class CivicCatalog {
         'Minors require parental consent (Annexure D) and parents’ passport/ID copies',
       ],
       requiredDocIds: ['aadhaar_card', 'pan_card', 'birth_cert', 'proof_address'],
+      officialPortalName: 'Passport Seva Portal (MEA)',
+      officialUrl: 'https://www.passportindia.gov.in',
       isOnlineAvailable: true,
       tips: 'Carry both original documents and self-attested photocopies to your PSK appointment.',
       steps: [
@@ -166,6 +172,8 @@ abstract final class CivicCatalog {
         'Birth & Marriage certificates require hospital/registrar event records',
       ],
       requiredDocIds: ['aadhaar_card', 'proof_address', 'income_proof', 'birth_cert'],
+      officialPortalName: 'National Government Services Portal',
+      officialUrl: 'https://services.india.gov.in',
       isOnlineAvailable: true,
       tips: 'Download the QR-verified certificate PDF directly from DigiLocker or e-District.',
       steps: [
@@ -196,6 +204,8 @@ abstract final class CivicCatalog {
         'income_proof',
         'bank_statement',
       ],
+      officialPortalName: 'National Scholarship Portal',
+      officialUrl: 'https://scholarships.gov.in',
       isOnlineAvailable: true,
       tips: 'Ensure your bank account is Aadhaar-seeded (NPCI mapped) for Direct Benefit Transfer.',
       steps: [
@@ -226,6 +236,8 @@ abstract final class CivicCatalog {
         'proof_address',
         'passport_photo',
       ],
+      officialPortalName: 'National Career Service Portal',
+      officialUrl: 'https://www.ncs.gov.in',
       isOnlineAvailable: true,
       tips: 'Download your NCS Job Seeker ID card immediately after OTP verification.',
       steps: [
@@ -250,6 +262,8 @@ abstract final class CivicCatalog {
         'Applicable at empaneled public and private hospitals nationwide',
       ],
       requiredDocIds: ['aadhaar_card', 'health_record', 'proof_address'],
+      officialPortalName: 'ABHA / Ayushman Bharat Portal',
+      officialUrl: 'https://abha.abdm.gov.in',
       isOnlineAvailable: true,
       tips: 'Carry your Ayushman / ABHA card number to the hospital Ayushman Mitra desk for cashless admission.',
       steps: [
@@ -274,6 +288,8 @@ abstract final class CivicCatalog {
         'Medical fitness certificate (Form 1A) required for applicants aged 40+',
       ],
       requiredDocIds: ['aadhaar_card', 'proof_address', 'passport_photo'],
+      officialPortalName: 'Parivahan Sewa Portal',
+      officialUrl: 'https://parivahan.gov.in',
       isOnlineAvailable: true,
       tips: 'Complete Form 1A medical fitness certificate if renewing after age 40.',
       steps: [

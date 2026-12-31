@@ -447,31 +447,6 @@ class _DetailSectionHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  Future<void> _openOfficialWebsite(BuildContext context) async {
-    final uri = Uri.parse(widget.service.officialUrl);
-    final launched = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
-    if (!launched && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not open ${widget.service.officialUrl}'),
-        ),
-      );
-    }
-  }
-
-  Future<void> _copyOfficialUrl(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: widget.service.officialUrl));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Copied ${widget.service.officialUrl}'),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -505,31 +480,6 @@ class _InfoChip extends StatelessWidget {
 
   final IconData icon;
   final String label;
-
-  Future<void> _openOfficialWebsite(BuildContext context) async {
-    final uri = Uri.parse(widget.service.officialUrl);
-    final launched = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
-    if (!launched && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not open ${widget.service.officialUrl}'),
-        ),
-      );
-    }
-  }
-
-  Future<void> _copyOfficialUrl(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: widget.service.officialUrl));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Copied ${widget.service.officialUrl}'),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
