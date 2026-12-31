@@ -49,6 +49,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Civora'), findsOneWidget);
+    expect(find.text('Task Completion'), findsOneWidget);
+    expect(find.text('20% (1/5)'), findsOneWidget);
     expect(find.text('Government Services'), findsOneWidget);
     expect(find.text('Upcoming Tasks'), findsOneWidget);
     expect(find.text('Completed Tasks'), findsOneWidget);

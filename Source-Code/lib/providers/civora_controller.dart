@@ -63,6 +63,16 @@ class CivoraController extends ChangeNotifier {
   double get readinessRatio =>
       _documents.isEmpty ? 0.0 : readyDocCount / _documents.length;
 
+  int get totalActiveTaskCount =>
+      activePlans.fold<int>(0, (sum, p) => sum + p.steps.length);
+
+  int get completedActiveTaskCount =>
+      activePlans.fold<int>(0, (sum, p) => sum + p.completedCount);
+
+  double get overallTaskProgress => totalActiveTaskCount == 0
+      ? 0.0
+      : completedActiveTaskCount / totalActiveTaskCount;
+
   List<ServicePlan> get upcomingPlans {
     final list = activePlans.where((p) => p.targetDate != null).toList();
     list.sort((a, b) => a.targetDate!.compareTo(b.targetDate!));

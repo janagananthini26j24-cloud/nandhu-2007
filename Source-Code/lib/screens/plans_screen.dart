@@ -54,7 +54,46 @@ class _PlansScreenState extends State<PlansScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Overall Task Progress',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          '${(widget.controller.overallTaskProgress * 100).round()}% (${widget.controller.completedActiveTaskCount}/${widget.controller.totalActiveTaskCount})',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: widget.controller.overallTaskProgress,
+                        minHeight: 8,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: SegmentedButton<bool>(
               segments: [
                 ButtonSegment<bool>(
@@ -650,7 +689,7 @@ class _PlanCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  '${plan.completedCount}/${plan.steps.length}',
+                  '${(plan.progress * 100).round()}% (${plan.completedCount}/${plan.steps.length})',
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: scheme.primary,
                     fontWeight: FontWeight.w700,

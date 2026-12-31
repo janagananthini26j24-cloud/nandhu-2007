@@ -21,6 +21,7 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final readinessPercent = (controller.readinessRatio * 100).round();
+    final taskPercent = (controller.overallTaskProgress * 100).round();
     final activePlans = controller.activePlans;
     final upcomingTasks = controller.upcomingTasks;
     final completedTasks = controller.completedTasks;
@@ -163,10 +164,30 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Task Completion',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onPrimary.withValues(alpha: 0.9),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '$taskPercent% (${controller.completedActiveTaskCount}/${controller.totalActiveTaskCount})',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(999),
                   child: LinearProgressIndicator(
-                    value: controller.readinessRatio,
+                    value: controller.overallTaskProgress,
                     minHeight: 8,
                     backgroundColor: scheme.onPrimary.withValues(alpha: 0.22),
                     valueColor: AlwaysStoppedAnimation<Color>(scheme.onPrimary),
