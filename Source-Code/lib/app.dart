@@ -5,12 +5,18 @@ import 'screens/documents_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/plans_screen.dart';
 import 'screens/services_screen.dart';
+import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
 class CivoraApp extends StatefulWidget {
-  const CivoraApp({super.key, this.controller});
+  const CivoraApp({
+    super.key,
+    this.controller,
+    this.showSplash = true,
+  });
 
   final CivoraController? controller;
+  final bool showSplash;
 
   @override
   State<CivoraApp> createState() => _CivoraAppState();
@@ -19,6 +25,7 @@ class CivoraApp extends StatefulWidget {
 class _CivoraAppState extends State<CivoraApp> {
   late final CivoraController _controller;
   late final bool _ownsController;
+  late bool _splashDone;
   int _selectedIndex = 0;
 
   @override
@@ -26,6 +33,7 @@ class _CivoraAppState extends State<CivoraApp> {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? CivoraController();
+    _splashDone = !widget.showSplash;
     if (!_controller.isLoaded) {
       _controller.init();
     }
@@ -63,37 +71,51 @@ class _CivoraAppState extends State<CivoraApp> {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: _controller.themeMode,
-          home: Scaffold(
-            body: _controller.isLoaded
-                ? IndexedStack(index: _selectedIndex, children: destinations)
-                : const Center(child: CircularProgressIndicator()),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: (index) =>
-                  setState(() => _selectedIndex = index),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Home',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.account_balance_outlined),
-                  selectedIcon: Icon(Icons.account_balance),
-                  label: 'Services',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.checklist_outlined),
-                  selectedIcon: Icon(Icons.checklist),
-                  label: 'My Plans',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.folder_outlined),
-                  selectedIcon: Icon(Icons.folder),
-                  label: 'Documents',
-                ),
-              ],
-            ),
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 420),
+            child: (!_splashDone || !_controller.isLoaded)
+                ? SplashScreen(
+                    key: const ValueKey('splash'),
+                    onCompleted: () {
+                      if (mounted) {
+                        setState(() => _splashDone = true);
+                      }
+                    },
+                  )
+                : Scaffold(
+                    key: const ValueKey('shell'),
+                    body: IndexedStack(
+                      index: _selectedIndex,
+                      children: destinations,
+                    ),
+                    bottomNavigationBar: NavigationBar(
+                      selectedIndex: _selectedIndex,
+                      onDestinationSelected: (index) =>
+                          setState(() => _selectedIndex = index),
+                      destinations: const [
+                        NavigationDestination(
+                          icon: Icon(Icons.home_outlined),
+                          selectedIcon: Icon(Icons.home),
+                          label: 'Home',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.account_balance_outlined),
+                          selectedIcon: Icon(Icons.account_balance),
+                          label: 'Services',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.checklist_outlined),
+                          selectedIcon: Icon(Icons.checklist),
+                          label: 'My Plans',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.folder_outlined),
+                          selectedIcon: Icon(Icons.folder),
+                          label: 'Documents',
+                        ),
+                      ],
+                    ),
+                  ),
           ),
         );
       },

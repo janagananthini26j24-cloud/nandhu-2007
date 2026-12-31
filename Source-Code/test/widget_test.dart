@@ -3,6 +3,7 @@ import 'package:civora/data/civic_catalog.dart';
 import 'package:civora/models/document_item.dart';
 import 'package:civora/providers/civora_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -10,11 +11,30 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Civora app shell renders 4 tabs and dashboard', (tester) async {
+  testWidgets('Civora splash screen displays emblem, title, and transitions',
+      (tester) async {
     final controller = CivoraController();
     await controller.init();
 
     await tester.pumpWidget(CivoraApp(controller: controller));
+    expect(find.text('Civora'), findsOneWidget);
+    expect(find.text('Government Services Planner'), findsOneWidget);
+    expect(find.byIcon(Icons.account_balance_rounded), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1900));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Services'), findsOneWidget);
+    expect(find.text('My Plans'), findsOneWidget);
+  });
+
+  testWidgets('Civora app shell renders 4 tabs and dashboard', (tester) async {
+    final controller = CivoraController();
+    await controller.init();
+
+    await tester.pumpWidget(
+      CivoraApp(controller: controller, showSplash: false),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Civora'), findsOneWidget);
