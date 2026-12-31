@@ -60,6 +60,11 @@ void main() {
     await tester.tap(find.text('Services'));
     await tester.pumpAndSettle();
     expect(find.text('Government Services'), findsOneWidget);
+    expect(find.text('Identity'), findsOneWidget);
+    expect(find.text('Education'), findsOneWidget);
+    expect(find.text('Employment'), findsOneWidget);
+    expect(find.text('Healthcare'), findsOneWidget);
+    expect(find.text('Certificates'), findsOneWidget);
     expect(find.text('Aadhaar'), findsOneWidget);
     expect(find.text('PAN Card'), findsOneWidget);
     expect(find.text('Passport'), findsOneWidget);

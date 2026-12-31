@@ -360,12 +360,12 @@ class _ServicesScreenState extends State<ServicesScreen> {
         return Icons.workspace_premium_outlined;
       case 'drivers_license':
         return Icons.directions_car_outlined;
-      case 'business_reg':
-        return Icons.storefront_outlined;
-      case 'tax_filing':
-        return Icons.receipt_long_outlined;
-      case 'building_permit':
-        return Icons.home_work_outlined;
+      case 'scholarship_portal':
+        return Icons.school_outlined;
+      case 'employment_exchange':
+        return Icons.work_outline;
+      case 'health_insurance_card':
+        return Icons.local_hospital_outlined;
       default:
         return Icons.account_balance_outlined;
     }

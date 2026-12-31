@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 enum ServiceCategory {
-  identity('Identity & Civic', Icons.badge_outlined),
-  transport('Transport', Icons.directions_car_outlined),
-  business('Business', Icons.storefront_outlined),
-  taxBenefits('Tax & Benefits', Icons.account_balance_outlined),
-  housing('Housing & Permits', Icons.home_work_outlined);
+  identity('Identity', Icons.badge_outlined),
+  education('Education', Icons.school_outlined),
+  employment('Employment', Icons.work_outline),
+  healthcare('Healthcare', Icons.local_hospital_outlined),
+  certificates('Certificates', Icons.workspace_premium_outlined);
 
   const ServiceCategory(this.label, this.icon);
   final String label;
