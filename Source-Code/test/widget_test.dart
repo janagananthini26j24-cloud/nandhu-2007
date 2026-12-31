@@ -277,6 +277,51 @@ void main() {
     expect(find.text('ஆதார் பதிவு மற்றும் முகவரி மாற்றம்'), findsOneWidget);
   });
 
+  testWidgets('User Profile page edits personal details and theme settings',
+      (tester) async {
+    final controller = CivoraController();
+    await controller.init();
+    await controller.registerUser(
+      name: 'Priya Kumar',
+      mobileNumber: '9876543210',
+      email: 'priya@civora.in',
+    );
+
+    await tester.pumpWidget(
+      CivoraApp(
+        controller: controller,
+        showSplash: false,
+        showOnboarding: false,
+        showLogin: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profile & Settings'), findsOneWidget);
+    expect(find.text('Priya Kumar'), findsOneWidget);
+    expect(find.text('priya@civora.in'), findsOneWidget);
+
+    await tester.tap(find.text('Edit Personal Details'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full name'),
+      'Priya S',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(controller.userName, 'Priya S');
+    expect(find.text('Priya S'), findsOneWidget);
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(controller.themeMode, ThemeMode.dark);
+  });
+
   testWidgets('Onboarding screens explain services, planning, and tracking',
       (tester) async {
     final controller = CivoraController();

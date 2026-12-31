@@ -6,6 +6,7 @@ import '../utils/date_utils.dart';
 import 'add_task_screen.dart';
 import 'completed_tasks_screen.dart';
 import 'help_screen.dart';
+import 'profile_screen.dart';
 import 'service_detail_screen.dart';
 import 'upcoming_activities_screen.dart';
 
@@ -77,12 +78,15 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
-          if (controller.isLoggedIn)
-            IconButton(
-              tooltip: 'Sign out (${controller.userEmail})',
-              onPressed: controller.signOut,
-              icon: const Icon(Icons.logout_rounded),
+          IconButton(
+            tooltip: 'Profile & Settings',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ProfileScreen(controller: controller),
+              ),
             ),
+            icon: const Icon(Icons.person_outline_rounded),
+          ),
           PopupMenuButton<ThemeMode>(
             tooltip: 'Appearance',
             icon: Icon(

@@ -463,6 +463,24 @@ class CivoraController extends ChangeNotifier {
     ]);
   }
 
+  Future<void> updateProfile({
+    required String name,
+    required String mobileNumber,
+    required String email,
+  }) async {
+    await registerUser(
+      name: name,
+      mobileNumber: mobileNumber,
+      email: email,
+    );
+  }
+
+  Future<void> resetOnboarding() async {
+    _hasCompletedOnboarding = false;
+    notifyListeners();
+    await _storage.saveOnboardingComplete(false);
+  }
+
   Future<void> signOut() async {
     _userEmail = null;
     _userName = null;
