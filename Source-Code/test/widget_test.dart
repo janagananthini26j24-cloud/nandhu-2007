@@ -55,7 +55,13 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Services'), findsOneWidget);
     expect(find.text('My Plans'), findsOneWidget);
+    expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('Documents'), findsOneWidget);
+
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Task Calendar'), findsOneWidget);
+    expect(find.text('All Important Dates (1)'), findsOneWidget);
 
     await tester.tap(find.text('Services'));
     await tester.pumpAndSettle();

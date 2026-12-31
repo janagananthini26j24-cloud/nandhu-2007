@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'providers/civora_controller.dart';
+import 'screens/calendar_screen.dart';
 import 'screens/documents_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
@@ -70,6 +71,10 @@ class _CivoraAppState extends State<CivoraApp> {
             onOpenPlansTab: () => setState(() => _selectedIndex = 2),
           ),
           PlansScreen(controller: _controller),
+          CalendarScreen(
+            controller: _controller,
+            onOpenPlansTab: () => setState(() => _selectedIndex = 2),
+          ),
           DocumentsScreen(controller: _controller),
         ];
 
@@ -145,6 +150,11 @@ class _CivoraAppState extends State<CivoraApp> {
                           icon: Icon(Icons.checklist_outlined),
                           selectedIcon: Icon(Icons.checklist),
                           label: 'My Plans',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.calendar_month_outlined),
+                          selectedIcon: Icon(Icons.calendar_month),
+                          label: 'Calendar',
                         ),
                         NavigationDestination(
                           icon: Icon(Icons.folder_outlined),

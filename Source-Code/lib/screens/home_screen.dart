@@ -185,7 +185,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => onNavigateTab(3),
+                        onPressed: () => onNavigateTab(4),
                         icon: Icon(Icons.folder_outlined, color: scheme.onPrimary),
                         label: Text(
                           'Doc Vault',
