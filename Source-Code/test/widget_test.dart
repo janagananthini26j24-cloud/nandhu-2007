@@ -119,6 +119,63 @@ void main() {
     final beforeReady = controller.readyDocCount;
     await controller.updateDocumentStatus('birth_cert', DocumentStatus.ready);
     expect(controller.readyDocCount, beforeReady + 1);
+
+    await controller.addStepToPlan(plan.id, 'Download final receipt');
+    final withAddedStep = controller.plans.firstWhere((p) => p.id == plan.id);
+    expect(
+      withAddedStep.steps.any((s) => s.title == 'Download final receipt'),
+      isTrue,
+    );
+
+    final due = DateTime(2027, 2, 10);
+    final taskPlan = await controller.addTask(
+      name: 'Collect Ration Card',
+      description: 'Bring family Aadhaar copies',
+      dueDate: due,
+    );
+    expect(taskPlan.title, 'Collect Ration Card');
+    expect(taskPlan.appointmentNote, 'Bring family Aadhaar copies');
+    expect(taskPlan.targetDate, due);
+  });
+
+  testWidgets('Add Task page validates and saves task with name, description, due date',
+      (tester) async {
+    final controller = CivoraController();
+    await controller.init();
+
+    await tester.pumpWidget(
+      CivoraApp(
+        controller: controller,
+        showSplash: false,
+        showOnboarding: false,
+        showLogin: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('+ Add Task'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add Task'), findsOneWidget);
+    await tester.tap(find.text('Save Task'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter a task name'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Task name'),
+      'Renew Driving License',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Description'),
+      'Carry Form 1A medical certificate',
+    );
+    await tester.tap(find.text('Save Task'));
+    await tester.pumpAndSettle();
+
+    expect(
+      controller.plans.any((p) => p.title == 'Renew Driving License'),
+      isTrue,
+    );
   });
 
   testWidgets('Onboarding screens explain services, planning, and tracking',

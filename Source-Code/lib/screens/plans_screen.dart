@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/civic_catalog.dart';
 import '../models/gov_service.dart';
 import '../models/service_plan.dart';
 import '../providers/civora_controller.dart';
 import '../utils/date_utils.dart';
 import '../widgets/status_badge.dart';
+import 'add_task_screen.dart';
 
 class PlansScreen extends StatefulWidget {
   const PlansScreen({super.key, required this.controller});
@@ -29,14 +31,25 @@ class _PlansScreenState extends State<PlansScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'My Service Plans',
+          'Service Planner',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AddTaskScreen(controller: widget.controller),
+              ),
+            ),
+            icon: const Icon(Icons.add_task_outlined),
+            label: const Text('Add Task'),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showCreateCustomPlanDialog(context),
+        onPressed: () => _showCreatePlanSheet(context),
         icon: const Icon(Icons.add),
-        label: const Text('Custom Plan'),
+        label: const Text('New Plan'),
       ),
       body: Column(
         children: [
@@ -46,13 +59,14 @@ class _PlansScreenState extends State<PlansScreen> {
               segments: [
                 ButtonSegment<bool>(
                   value: false,
-                  label: Text('Active (${widget.controller.activePlans.length})'),
+                  label:
+                      Text('Active (${widget.controller.activePlans.length})'),
                   icon: const Icon(Icons.pending_actions_outlined),
                 ),
                 ButtonSegment<bool>(
                   value: true,
-                  label:
-                      Text('Archived (${widget.controller.archivedPlans.length})'),
+                  label: Text(
+                      'Archived (${widget.controller.archivedPlans.length})'),
                   icon: const Icon(Icons.inventory_2_outlined),
                 ),
               ],
@@ -88,7 +102,7 @@ class _PlansScreenState extends State<PlansScreen> {
                           Text(
                             _showArchived
                                 ? 'Completed or archived plans will appear here.'
-                                : 'Add a service from the Services tab or tap Custom Plan.',
+                                : 'Tap New Plan to pick a government service or create a custom plan.',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
@@ -106,7 +120,9 @@ class _PlansScreenState extends State<PlansScreen> {
                       return _PlanCard(
                         plan: plan,
                         controller: widget.controller,
-                        onEditSchedule: () => _showEditScheduleDialog(context, plan),
+                        onEditSchedule: () =>
+                            _showEditScheduleDialog(context, plan),
+                        onAddStep: () => _showAddStepDialog(context, plan),
                       );
                     },
                   ),
@@ -114,6 +130,50 @@ class _PlansScreenState extends State<PlansScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _showAddStepDialog(
+    BuildContext context,
+    ServicePlan plan,
+  ) async {
+    final stepController = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Add Plan Step'),
+          content: TextField(
+            controller: stepController,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Step description',
+              hintText: 'e.g., Download acknowledgement receipt',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (stepController.text.trim().isEmpty) return;
+                await widget.controller.addStepToPlan(
+                  plan.id,
+                  stepController.text,
+                );
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                }
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        );
+      },
+    );
+    stepController.dispose();
   }
 
   Future<void> _showEditScheduleDialog(
@@ -206,7 +266,11 @@ class _PlansScreenState extends State<PlansScreen> {
     noteController.dispose();
   }
 
-  Future<void> _showCreateCustomPlanDialog(BuildContext context) async {
+  Future<void> _showCreatePlanSheet(BuildContext context) async {
+    var useTemplate = true;
+    GovService selectedService = CivicCatalog.services.first;
+    DateTime? targetDate;
+    final noteController = TextEditingController();
     final titleController = TextEditingController();
     final agencyController = TextEditingController();
     final stepsController = TextEditingController(
@@ -214,17 +278,84 @@ class _PlansScreenState extends State<PlansScreen> {
     );
     var category = ServiceCategory.identity;
 
-    await showDialog<void>(
+    await showModalBottomSheet<void>(
       context: context,
-      builder: (dialogContext) {
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Create Custom Service Plan'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+          builder: (context, setSheetState) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                4,
+                20,
+                24 + MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Create Service Plan',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment<bool>(
+                        value: true,
+                        label: Text('Gov Service'),
+                        icon: Icon(Icons.account_balance_outlined),
+                      ),
+                      ButtonSegment<bool>(
+                        value: false,
+                        label: Text('Custom Plan'),
+                        icon: Icon(Icons.edit_note_outlined),
+                      ),
+                    ],
+                    selected: {useTemplate},
+                    onSelectionChanged: (val) {
+                      setSheetState(() => useTemplate = val.first);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  if (useTemplate) ...[
+                    DropdownButtonFormField<GovService>(
+                      initialValue: selectedService,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Select government service',
+                      ),
+                      items: CivicCatalog.services
+                          .map(
+                            (s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(
+                                s.title,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setSheetState(() => selectedService = val);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${selectedService.agency} • ${selectedService.steps.length} steps',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ] else ...[
                     TextField(
                       controller: titleController,
                       decoration: const InputDecoration(
@@ -253,48 +384,86 @@ class _PlansScreenState extends State<PlansScreen> {
                           )
                           .toList(),
                       onChanged: (val) {
-                        if (val != null) setDialogState(() => category = val);
+                        if (val != null) setSheetState(() => category = val);
                       },
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: stepsController,
-                      maxLines: 4,
+                      maxLines: 3,
                       decoration: const InputDecoration(
                         labelText: 'Steps (one per line)',
                       ),
                     ),
                   ],
-                ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: targetDate ??
+                            DateTime.now().add(const Duration(days: 7)),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 730)),
+                      );
+                      if (picked != null) {
+                        setSheetState(() => targetDate = picked);
+                      }
+                    },
+                    icon: const Icon(Icons.event_outlined),
+                    label: Text(
+                      targetDate == null
+                          ? 'Pick target date (optional)'
+                          : formatShortDate(targetDate!),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: noteController,
+                    decoration: const InputDecoration(
+                      labelText: 'Office or appointment note (optional)',
+                      hintText: 'e.g., Window 4, bring originals',
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: () async {
+                      if (useTemplate) {
+                        await widget.controller.addPlanFromService(
+                          selectedService,
+                          targetDate: targetDate,
+                          appointmentNote: noteController.text,
+                        );
+                      } else {
+                        if (titleController.text.trim().isEmpty) return;
+                        await widget.controller.addCustomPlan(
+                          title: titleController.text,
+                          agency: agencyController.text,
+                          category: category,
+                          steps: stepsController.text.split('\n'),
+                          targetDate: targetDate,
+                          appointmentNote: noteController.text,
+                        );
+                      }
+                      if (sheetContext.mounted) {
+                        Navigator.of(sheetContext).pop();
+                      }
+                    },
+                    icon: const Icon(Icons.add_task_outlined),
+                    label: const Text('Create Plan'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                  ),
+                ],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () async {
-                    if (titleController.text.trim().isEmpty) return;
-                    final lines = stepsController.text.split('\n');
-                    await widget.controller.addCustomPlan(
-                      title: titleController.text,
-                      agency: agencyController.text,
-                      category: category,
-                      steps: lines,
-                    );
-                    if (dialogContext.mounted) {
-                      Navigator.of(dialogContext).pop();
-                    }
-                  },
-                  child: const Text('Create'),
-                ),
-              ],
             );
           },
         );
       },
     );
 
+    noteController.dispose();
     titleController.dispose();
     agencyController.dispose();
     stepsController.dispose();
@@ -306,11 +475,13 @@ class _PlanCard extends StatelessWidget {
     required this.plan,
     required this.controller,
     required this.onEditSchedule,
+    required this.onAddStep,
   });
 
   final ServicePlan plan;
   final CivoraController controller;
   final VoidCallback onEditSchedule;
+  final VoidCallback onAddStep;
 
   @override
   Widget build(BuildContext context) {
@@ -357,6 +528,7 @@ class _PlanCard extends StatelessWidget {
                 PopupMenuButton<String>(
                   onSelected: (action) {
                     if (action == 'schedule') onEditSchedule();
+                    if (action == 'add_step') onAddStep();
                     if (action == 'archive') controller.toggleArchivePlan(plan.id);
                     if (action == 'delete') controller.deletePlan(plan.id);
                   },
@@ -364,6 +536,10 @@ class _PlanCard extends StatelessWidget {
                     const PopupMenuItem(
                       value: 'schedule',
                       child: Text('Edit date & note'),
+                    ),
+                    const PopupMenuItem(
+                      value: 'add_step',
+                      child: Text('Add step'),
                     ),
                     PopupMenuItem(
                       value: 'archive',
@@ -472,6 +648,14 @@ class _PlanCard extends StatelessWidget {
                 ),
               );
             }),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onAddStep,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Add step'),
+              ),
+            ),
           ],
         ),
       ),

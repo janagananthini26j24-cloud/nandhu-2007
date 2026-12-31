@@ -195,6 +195,54 @@ class CivoraController extends ChangeNotifier {
     await _storage.savePlans(_plans);
   }
 
+  Future<void> addStepToPlan(String planId, String title) async {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) return;
+    final step = PlanStep(
+      id: 'step_${DateTime.now().microsecondsSinceEpoch}',
+      title: trimmed,
+    );
+    _plans = [
+      for (final plan in _plans)
+        if (plan.id == planId)
+          plan.copyWith(steps: [...plan.steps, step])
+        else
+          plan,
+    ];
+    notifyListeners();
+    await _storage.savePlans(_plans);
+  }
+
+  Future<ServicePlan> addTask({
+    required String name,
+    String description = '',
+    DateTime? dueDate,
+    String? planId,
+    ServiceCategory category = ServiceCategory.identity,
+  }) async {
+    final cleanName = name.trim();
+    final cleanDesc = description.trim();
+
+    if (planId != null) {
+      final stepTitle =
+          cleanDesc.isEmpty ? cleanName : '$cleanName — $cleanDesc';
+      await addStepToPlan(planId, stepTitle);
+      if (dueDate != null) {
+        await updatePlanDetails(planId, targetDate: dueDate);
+      }
+      return _plans.firstWhere((p) => p.id == planId);
+    }
+
+    return addCustomPlan(
+      title: cleanName,
+      agency: 'Personal Civic Task',
+      category: category,
+      steps: [cleanName],
+      targetDate: dueDate,
+      appointmentNote: cleanDesc,
+    );
+  }
+
   Future<void> updatePlanDetails(
     String planId, {
     DateTime? targetDate,

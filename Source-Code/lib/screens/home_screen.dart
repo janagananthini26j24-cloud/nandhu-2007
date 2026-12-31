@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/civic_catalog.dart';
 import '../providers/civora_controller.dart';
 import '../utils/date_utils.dart';
+import 'add_task_screen.dart';
 import 'service_detail_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -255,8 +256,12 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 22),
           _SectionHeader(
             title: 'Upcoming Tasks',
-            actionLabel: 'My Plans',
-            onAction: () => onNavigateTab(2),
+            actionLabel: '+ Add Task',
+            onAction: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AddTaskScreen(controller: controller),
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           if (upcomingTasks.isEmpty)
