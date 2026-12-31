@@ -171,6 +171,16 @@ void main() {
     expect(controller.reminderLeadDays, 3);
     await controller.setRemindersEnabled(false);
     expect(controller.remindersEnabled, isFalse);
+
+    final sorted = controller.upcomingTasksSorted;
+    expect(sorted, isNotEmpty);
+    for (var i = 0; i < sorted.length - 1; i++) {
+      final a = sorted[i].plan.targetDate;
+      final b = sorted[i + 1].plan.targetDate;
+      if (a != null && b != null) {
+        expect(a.isAfter(b), isFalse);
+      }
+    }
   });
 
   testWidgets('Add Task page validates and saves task with name, description, due date',

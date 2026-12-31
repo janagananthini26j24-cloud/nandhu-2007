@@ -5,6 +5,7 @@ import '../providers/civora_controller.dart';
 import '../utils/date_utils.dart';
 import 'add_task_screen.dart';
 import 'service_detail_screen.dart';
+import 'upcoming_activities_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -289,14 +290,33 @@ class HomeScreen extends StatelessWidget {
             }).toList(),
           ),
           const SizedBox(height: 22),
-          _SectionHeader(
-            title: 'Upcoming Tasks',
-            actionLabel: '+ Add Task',
-            onAction: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AddTaskScreen(controller: controller),
+          Row(
+            children: [
+              Text(
+                'Upcoming Tasks',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        UpcomingActivitiesScreen(controller: controller),
+                  ),
+                ),
+                child: const Text('View All'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AddTaskScreen(controller: controller),
+                  ),
+                ),
+                child: const Text('+ Add Task'),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           if (upcomingTasks.isEmpty)
