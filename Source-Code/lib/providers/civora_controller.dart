@@ -1,0 +1,234 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/document_item.dart';
+import '../models/gov_service.dart';
+import '../models/service_plan.dart';
+import '../services/storage_service.dart';
+
+class CivoraController extends ChangeNotifier {
+  CivoraController({StorageService? storage})
+      : _storage = storage ?? StorageService();
+
+  final StorageService _storage;
+
+  List<ServicePlan> _plans = [];
+  List<DocumentItem> _documents = [];
+  ThemeMode _themeMode = ThemeMode.system;
+  bool _isLoaded = false;
+
+  List<ServicePlan> get plans => List.unmodifiable(_plans);
+  List<ServicePlan> get activePlans =>
+      _plans.where((p) => !p.isArchived).toList();
+  List<ServicePlan> get archivedPlans =>
+      _plans.where((p) => p.isArchived).toList();
+  List<DocumentItem> get documents => List.unmodifiable(_documents);
+  ThemeMode get themeMode => _themeMode;
+  bool get isLoaded => _isLoaded;
+
+  int get readyDocCount =>
+      _documents.where((d) => d.status == DocumentStatus.ready).length;
+  int get expiringDocCount =>
+      _documents.where((d) => d.status == DocumentStatus.expiringSoon).length;
+  int get missingDocCount =>
+      _documents.where((d) => d.status == DocumentStatus.missing).length;
+
+  double get readinessRatio =>
+      _documents.isEmpty ? 0.0 : readyDocCount / _documents.length;
+
+  List<ServicePlan> get upcomingPlans {
+    final list = activePlans.where((p) => p.targetDate != null).toList();
+    list.sort((a, b) => a.targetDate!.compareTo(b.targetDate!));
+    return list;
+  }
+
+  DocumentItem? docById(String id) {
+    for (final doc in _documents) {
+      if (doc.id == id) return doc;
+    }
+    return null;
+  }
+
+  bool isServicePlanned(String serviceId) {
+    return _plans.any((p) => !p.isArchived && p.serviceId == serviceId);
+  }
+
+  Future<void> init() async {
+    final results = await Future.wait([
+      _storage.loadPlans(),
+      _storage.loadDocuments(),
+      _storage.loadThemeMode(),
+    ]);
+    _plans = results[0] as List<ServicePlan>;
+    _documents = results[1] as List<DocumentItem>;
+    _themeMode = results[2] as ThemeMode;
+    _isLoaded = true;
+    notifyListeners();
+  }
+
+  Future<ServicePlan> addPlanFromService(
+    GovService service, {
+    DateTime? targetDate,
+    String appointmentNote = '',
+  }) async {
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final plan = ServicePlan(
+      id: 'plan_$stamp',
+      serviceId: service.id,
+      title: service.title,
+      agency: service.agency,
+      category: service.category,
+      targetDate: targetDate,
+      appointmentNote: appointmentNote,
+      requiredDocIds: service.requiredDocIds,
+      createdAt: DateTime.now(),
+      steps: [
+        for (var i = 0; i < service.steps.length; i++)
+          PlanStep(
+            id: 'step_${stamp}_$i',
+            title: service.steps[i],
+          ),
+      ],
+    );
+    _plans = [plan, ..._plans];
+    notifyListeners();
+    await _storage.savePlans(_plans);
+    return plan;
+  }
+
+  Future<ServicePlan> addCustomPlan({
+    required String title,
+    required String agency,
+    required ServiceCategory category,
+    required List<String> steps,
+    DateTime? targetDate,
+    String appointmentNote = '',
+  }) async {
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final cleanSteps = steps.where((s) => s.trim().isNotEmpty).toList();
+    final plan = ServicePlan(
+      id: 'custom_$stamp',
+      title: title.trim(),
+      agency: agency.trim().isEmpty ? 'Municipal / Public Office' : agency.trim(),
+      category: category,
+      targetDate: targetDate,
+      appointmentNote: appointmentNote.trim(),
+      createdAt: DateTime.now(),
+      steps: [
+        for (var i = 0; i < cleanSteps.length; i++)
+          PlanStep(id: 'cstep_${stamp}_$i', title: cleanSteps[i].trim()),
+      ],
+    );
+    _plans = [plan, ..._plans];
+    notifyListeners();
+    await _storage.savePlans(_plans);
+    return plan;
+  }
+
+  Future<void> togglePlanStep(String planId, String stepId) async {
+    _plans = [
+      for (final plan in _plans)
+        if (plan.id == planId)
+          plan.copyWith(
+            steps: [
+              for (final step in plan.steps)
+                if (step.id == stepId)
+                  step.copyWith(isCompleted: !step.isCompleted)
+                else
+                  step,
+            ],
+          )
+        else
+          plan,
+    ];
+    notifyListeners();
+    await _storage.savePlans(_plans);
+  }
+
+  Future<void> updatePlanDetails(
+    String planId, {
+    DateTime? targetDate,
+    bool clearTargetDate = false,
+    String? appointmentNote,
+  }) async {
+    _plans = [
+      for (final plan in _plans)
+        if (plan.id == planId)
+          plan.copyWith(
+            targetDate: targetDate,
+            clearTargetDate: clearTargetDate,
+            appointmentNote: appointmentNote,
+          )
+        else
+          plan,
+    ];
+    notifyListeners();
+    await _storage.savePlans(_plans);
+  }
+
+  Future<void> toggleArchivePlan(String planId) async {
+    _plans = [
+      for (final plan in _plans)
+        if (plan.id == planId)
+          plan.copyWith(isArchived: !plan.isArchived)
+        else
+          plan,
+    ];
+    notifyListeners();
+    await _storage.savePlans(_plans);
+  }
+
+  Future<void> deletePlan(String planId) async {
+    _plans = _plans.where((p) => p.id != planId).toList();
+    notifyListeners();
+    await _storage.savePlans(_plans);
+  }
+
+  Future<void> updateDocumentStatus(
+    String docId,
+    DocumentStatus status, {
+    DateTime? expiryDate,
+    bool clearExpiryDate = false,
+    String? note,
+  }) async {
+    _documents = [
+      for (final doc in _documents)
+        if (doc.id == docId)
+          doc.copyWith(
+            status: status,
+            expiryDate: expiryDate,
+            clearExpiryDate: clearExpiryDate,
+            note: note,
+          )
+        else
+          doc,
+    ];
+    notifyListeners();
+    await _storage.saveDocuments(_documents);
+  }
+
+  Future<void> addCustomDocument({
+    required String name,
+    required String category,
+    required String description,
+    DocumentStatus status = DocumentStatus.ready,
+  }) async {
+    final id = 'doc_${DateTime.now().microsecondsSinceEpoch}';
+    final item = DocumentItem(
+      id: id,
+      name: name.trim(),
+      category: category.trim().isEmpty ? 'General' : category.trim(),
+      description: description.trim(),
+      status: status,
+    );
+    _documents = [..._documents, item];
+    notifyListeners();
+    await _storage.saveDocuments(_documents);
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    notifyListeners();
+    await _storage.saveThemeMode(mode);
+  }
+}
