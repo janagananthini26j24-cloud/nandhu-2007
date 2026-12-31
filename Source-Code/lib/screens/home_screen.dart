@@ -50,6 +50,20 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Task Reminders',
+            onPressed: () => _showRemindersSheet(context),
+            icon: Badge(
+              isLabelVisible:
+                  controller.remindersEnabled && controller.upcomingPlans.isNotEmpty,
+              label: Text('${controller.upcomingPlans.length}'),
+              child: Icon(
+                controller.remindersEnabled
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_off_outlined,
+              ),
+            ),
+          ),
           if (controller.isLoggedIn)
             IconButton(
               tooltip: 'Sign out (${controller.userEmail})',
@@ -348,6 +362,125 @@ class HomeScreen extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  Future<void> _showRemindersSheet(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) {
+            final theme = Theme.of(context);
+            final scheme = theme.colorScheme;
+            final upcoming = controller.upcomingPlans;
+
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.notifications_active_outlined,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Task Reminders',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Local task notifications'),
+                    subtitle: const Text(
+                      'Remind me before upcoming government service due dates',
+                    ),
+                    value: controller.remindersEnabled,
+                    onChanged: controller.setRemindersEnabled,
+                  ),
+                  if (controller.remindersEnabled) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Remind me',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment<int>(value: 0, label: Text('Due day')),
+                        ButtonSegment<int>(value: 1, label: Text('1 day prior')),
+                        ButtonSegment<int>(value: 3, label: Text('3 days prior')),
+                      ],
+                      selected: {controller.reminderLeadDays},
+                      onSelectionChanged: (val) =>
+                          controller.setReminderLeadDays(val.first),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Scheduled Reminders (${upcoming.length})',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (upcoming.isEmpty)
+                      Text(
+                        'Add a target date to any plan or task to schedule a local reminder.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      )
+                    else
+                      ...upcoming.take(3).map(
+                            (plan) => ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              leading: Icon(
+                                plan.category.icon,
+                                color: scheme.primary,
+                              ),
+                              title: Text(plan.title),
+                              subtitle: Text(
+                                '${formatShortDate(plan.targetDate!)} (${formatRelativeDays(plan.targetDate!)})',
+                              ),
+                            ),
+                          ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        await controller.sendTestReminder();
+                        if (!context.mounted) return;
+                        Navigator.of(sheetContext).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Test reminder notification sent'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.send_outlined),
+                      label: const Text('Send Test Notification'),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

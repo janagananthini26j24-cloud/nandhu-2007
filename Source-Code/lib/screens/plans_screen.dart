@@ -123,6 +123,10 @@ class _PlansScreenState extends State<PlansScreen> {
                         onEditSchedule: () =>
                             _showEditScheduleDialog(context, plan),
                         onAddStep: () => _showAddStepDialog(context, plan),
+                        onEditStep: (step) =>
+                            _showEditStepDialog(context, plan, step),
+                        onDeleteStep: (step) =>
+                            _confirmDeleteStep(context, plan, step),
                       );
                     },
                   ),
@@ -174,6 +178,81 @@ class _PlansScreenState extends State<PlansScreen> {
       },
     );
     stepController.dispose();
+  }
+
+  Future<void> _showEditStepDialog(
+    BuildContext context,
+    ServicePlan plan,
+    PlanStep step,
+  ) async {
+    final editController = TextEditingController(text: step.title);
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit Task'),
+          content: TextField(
+            controller: editController,
+            autofocus: true,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              labelText: 'Task name',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (editController.text.trim().isEmpty) return;
+                await widget.controller.updatePlanStep(
+                  plan.id,
+                  step.id,
+                  editController.text,
+                );
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+    editController.dispose();
+  }
+
+  Future<void> _confirmDeleteStep(
+    BuildContext context,
+    ServicePlan plan,
+    PlanStep step,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Task?'),
+          content: Text('Remove "${step.title}" from ${plan.title}?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true) {
+      await widget.controller.deletePlanStep(plan.id, step.id);
+    }
   }
 
   Future<void> _showEditScheduleDialog(
@@ -476,12 +555,16 @@ class _PlanCard extends StatelessWidget {
     required this.controller,
     required this.onEditSchedule,
     required this.onAddStep,
+    required this.onEditStep,
+    required this.onDeleteStep,
   });
 
   final ServicePlan plan;
   final CivoraController controller;
   final VoidCallback onEditSchedule;
   final VoidCallback onAddStep;
+  final ValueChanged<PlanStep> onEditStep;
+  final ValueChanged<PlanStep> onDeleteStep;
 
   @override
   Widget build(BuildContext context) {
@@ -632,20 +715,47 @@ class _PlanCard extends StatelessWidget {
             ],
             const SizedBox(height: 8),
             ...plan.steps.map((step) {
-              return CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: step.isCompleted,
-                onChanged: (_) => controller.togglePlanStep(plan.id, step.id),
-                title: Text(
-                  step.title,
-                  style: TextStyle(
-                    decoration:
-                        step.isCompleted ? TextDecoration.lineThrough : null,
-                    color: step.isCompleted ? scheme.onSurfaceVariant : null,
+              return Row(
+                children: [
+                  Checkbox(
+                    value: step.isCompleted,
+                    onChanged: (_) =>
+                        controller.togglePlanStep(plan.id, step.id),
                   ),
-                ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => controller.togglePlanStep(plan.id, step.id),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          step.title,
+                          style: TextStyle(
+                            decoration: step.isCompleted
+                                ? TextDecoration.lineThrough
+                                : null,
+                            color: step.isCompleted
+                                ? scheme.onSurfaceVariant
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Edit task',
+                    iconSize: 18,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => onEditStep(step),
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
+                  IconButton(
+                    tooltip: 'Delete task',
+                    iconSize: 18,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => onDeleteStep(step),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
               );
             }),
             Align(

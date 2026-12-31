@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/document_item.dart';
 import '../models/gov_service.dart';
 import '../models/service_plan.dart';
+import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 
 class DashboardTask {
@@ -16,10 +17,14 @@ class DashboardTask {
 }
 
 class CivoraController extends ChangeNotifier {
-  CivoraController({StorageService? storage})
-      : _storage = storage ?? StorageService();
+  CivoraController({
+    StorageService? storage,
+    NotificationService? notifications,
+  })  : _storage = storage ?? StorageService(),
+        _notifications = notifications ?? NotificationService();
 
   final StorageService _storage;
+  final NotificationService _notifications;
 
   List<ServicePlan> _plans = [];
   List<DocumentItem> _documents = [];
@@ -28,6 +33,8 @@ class CivoraController extends ChangeNotifier {
   String? _userEmail;
   String? _userName;
   String? _userPhone;
+  bool _remindersEnabled = true;
+  int _reminderLeadDays = 1;
   bool _isLoaded = false;
 
   List<ServicePlan> get plans => List.unmodifiable(_plans);
@@ -42,6 +49,8 @@ class CivoraController extends ChangeNotifier {
   String? get userName => _userName;
   String? get userPhone => _userPhone;
   bool get isLoggedIn => _userEmail != null && _userEmail!.isNotEmpty;
+  bool get remindersEnabled => _remindersEnabled;
+  int get reminderLeadDays => _reminderLeadDays;
   bool get isLoaded => _isLoaded;
 
   int get readyDocCount =>
@@ -104,6 +113,8 @@ class CivoraController extends ChangeNotifier {
       _storage.loadUserEmail(),
       _storage.loadUserName(),
       _storage.loadUserPhone(),
+      _storage.loadRemindersEnabled(),
+      _storage.loadReminderLeadDays(),
     ]);
     _plans = results[0] as List<ServicePlan>;
     _documents = results[1] as List<DocumentItem>;
@@ -112,8 +123,15 @@ class CivoraController extends ChangeNotifier {
     _userEmail = results[4] as String?;
     _userName = results[5] as String?;
     _userPhone = results[6] as String?;
+    _remindersEnabled = results[7] as bool;
+    _reminderLeadDays = results[8] as int;
     _isLoaded = true;
     notifyListeners();
+    await _notifications.syncAllReminders(
+      _plans,
+      enabled: _remindersEnabled,
+      leadDays: _reminderLeadDays,
+    );
   }
 
   Future<ServicePlan> addPlanFromService(
@@ -143,6 +161,12 @@ class CivoraController extends ChangeNotifier {
     _plans = [plan, ..._plans];
     notifyListeners();
     await _storage.savePlans(_plans);
+    if (_remindersEnabled) {
+      await _notifications.schedulePlanReminder(
+        plan,
+        leadDays: _reminderLeadDays,
+      );
+    }
     return plan;
   }
 
@@ -172,6 +196,12 @@ class CivoraController extends ChangeNotifier {
     _plans = [plan, ..._plans];
     notifyListeners();
     await _storage.savePlans(_plans);
+    if (_remindersEnabled) {
+      await _notifications.schedulePlanReminder(
+        plan,
+        leadDays: _reminderLeadDays,
+      );
+    }
     return plan;
   }
 
@@ -206,6 +236,43 @@ class CivoraController extends ChangeNotifier {
       for (final plan in _plans)
         if (plan.id == planId)
           plan.copyWith(steps: [...plan.steps, step])
+        else
+          plan,
+    ];
+    notifyListeners();
+    await _storage.savePlans(_plans);
+  }
+
+  Future<void> updatePlanStep(
+    String planId,
+    String stepId,
+    String newTitle,
+  ) async {
+    final trimmed = newTitle.trim();
+    if (trimmed.isEmpty) return;
+    _plans = [
+      for (final plan in _plans)
+        if (plan.id == planId)
+          plan.copyWith(
+            steps: [
+              for (final step in plan.steps)
+                if (step.id == stepId) step.copyWith(title: trimmed) else step,
+            ],
+          )
+        else
+          plan,
+    ];
+    notifyListeners();
+    await _storage.savePlans(_plans);
+  }
+
+  Future<void> deletePlanStep(String planId, String stepId) async {
+    _plans = [
+      for (final plan in _plans)
+        if (plan.id == planId)
+          plan.copyWith(
+            steps: plan.steps.where((s) => s.id != stepId).toList(),
+          )
         else
           plan,
     ];
@@ -262,6 +329,13 @@ class CivoraController extends ChangeNotifier {
     ];
     notifyListeners();
     await _storage.savePlans(_plans);
+    final updated = _plans.where((p) => p.id == planId).firstOrNull;
+    if (updated != null && _remindersEnabled) {
+      await _notifications.schedulePlanReminder(
+        updated,
+        leadDays: _reminderLeadDays,
+      );
+    }
   }
 
   Future<void> toggleArchivePlan(String planId) async {
@@ -274,12 +348,18 @@ class CivoraController extends ChangeNotifier {
     ];
     notifyListeners();
     await _storage.savePlans(_plans);
+    await _notifications.syncAllReminders(
+      _plans,
+      enabled: _remindersEnabled,
+      leadDays: _reminderLeadDays,
+    );
   }
 
   Future<void> deletePlan(String planId) async {
     _plans = _plans.where((p) => p.id != planId).toList();
     notifyListeners();
     await _storage.savePlans(_plans);
+    await _notifications.cancelPlanReminder(planId);
   }
 
   Future<void> updateDocumentStatus(
@@ -370,5 +450,40 @@ class CivoraController extends ChangeNotifier {
       _storage.saveUserName(null),
       _storage.saveUserPhone(null),
     ]);
+  }
+
+  Future<void> setRemindersEnabled(bool enabled) async {
+    if (_remindersEnabled == enabled) return;
+    _remindersEnabled = enabled;
+    notifyListeners();
+    await _storage.saveRemindersEnabled(enabled);
+    await _notifications.syncAllReminders(
+      _plans,
+      enabled: _remindersEnabled,
+      leadDays: _reminderLeadDays,
+    );
+  }
+
+  Future<void> setReminderLeadDays(int days) async {
+    if (_reminderLeadDays == days) return;
+    _reminderLeadDays = days;
+    notifyListeners();
+    await _storage.saveReminderLeadDays(days);
+    await _notifications.syncAllReminders(
+      _plans,
+      enabled: _remindersEnabled,
+      leadDays: _reminderLeadDays,
+    );
+  }
+
+  Future<void> sendTestReminder() async {
+    final upcoming = upcomingPlans;
+    final title = upcoming.isNotEmpty
+        ? 'Reminder: ${upcoming.first.title}'
+        : 'Civora Task Reminder';
+    final body = upcoming.isNotEmpty && upcoming.first.targetDate != null
+        ? '${upcoming.first.steps.where((s) => !s.isCompleted).length} pending task(s) scheduled.'
+        : 'Local notifications are active for your government service plans.';
+    await _notifications.showInstantReminder(title: title, body: body);
   }
 }

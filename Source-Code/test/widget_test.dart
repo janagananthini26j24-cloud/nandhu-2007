@@ -136,6 +136,28 @@ void main() {
     expect(taskPlan.title, 'Collect Ration Card');
     expect(taskPlan.appointmentNote, 'Bring family Aadhaar copies');
     expect(taskPlan.targetDate, due);
+
+    final stepToEdit = taskPlan.steps.first;
+    await controller.updatePlanStep(
+      taskPlan.id,
+      stepToEdit.id,
+      'Collect Digital Ration Card',
+    );
+    final editedPlan =
+        controller.plans.firstWhere((p) => p.id == taskPlan.id);
+    expect(editedPlan.steps.first.title, 'Collect Digital Ration Card');
+
+    await controller.deletePlanStep(taskPlan.id, stepToEdit.id);
+    final afterDelete =
+        controller.plans.firstWhere((p) => p.id == taskPlan.id);
+    expect(afterDelete.steps, isEmpty);
+
+    expect(controller.remindersEnabled, isTrue);
+    expect(controller.reminderLeadDays, 1);
+    await controller.setReminderLeadDays(3);
+    expect(controller.reminderLeadDays, 3);
+    await controller.setRemindersEnabled(false);
+    expect(controller.remindersEnabled, isFalse);
   });
 
   testWidgets('Add Task page validates and saves task with name, description, due date',

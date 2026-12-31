@@ -15,6 +15,8 @@ class StorageService {
   static const _userEmailKey = 'civora_user_email_v1';
   static const _userNameKey = 'civora_user_name_v1';
   static const _userPhoneKey = 'civora_user_phone_v1';
+  static const _remindersEnabledKey = 'civora_reminders_enabled_v1';
+  static const _reminderLeadDaysKey = 'civora_reminder_lead_days_v1';
 
   Future<List<ServicePlan>> loadPlans() async {
     final prefs = await SharedPreferences.getInstance();
@@ -130,6 +132,26 @@ class StorageService {
     } else {
       await prefs.setString(_userPhoneKey, phone.trim());
     }
+  }
+
+  Future<bool> loadRemindersEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_remindersEnabledKey) ?? true;
+  }
+
+  Future<void> saveRemindersEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_remindersEnabledKey, enabled);
+  }
+
+  Future<int> loadReminderLeadDays() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_reminderLeadDaysKey) ?? 1;
+  }
+
+  Future<void> saveReminderLeadDays(int days) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_reminderLeadDaysKey, days);
   }
 
   List<ServicePlan> _starterPlans() {
