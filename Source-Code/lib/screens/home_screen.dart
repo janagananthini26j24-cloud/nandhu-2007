@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/civic_catalog.dart';
 import '../providers/civora_controller.dart';
 import '../utils/date_utils.dart';
-import '../widgets/service_detail_sheet.dart';
+import 'service_detail_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -206,11 +206,14 @@ class HomeScreen extends StatelessWidget {
               return Card(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
-                  onTap: () => showServiceDetailSheet(
-                    context: context,
-                    service: service,
-                    controller: controller,
-                    onOpenPlansTab: () => onNavigateTab(2),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ServiceDetailScreen(
+                        service: service,
+                        controller: controller,
+                        onOpenPlansTab: () => onNavigateTab(2),
+                      ),
+                    ),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(12),

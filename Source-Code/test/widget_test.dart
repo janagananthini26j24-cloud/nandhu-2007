@@ -60,12 +60,38 @@ void main() {
     await tester.tap(find.text('Services'));
     await tester.pumpAndSettle();
     expect(find.text('Government Services'), findsOneWidget);
+    expect(find.text('Aadhaar'), findsOneWidget);
+    expect(find.text('PAN Card'), findsOneWidget);
+    expect(find.text('Passport'), findsOneWidget);
+    expect(find.text('Gov Certificates'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(
+        TextField,
+        'Search government services by name...',
+      ),
+      'Passport',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 service found'), findsOneWidget);
     expect(find.text('Passport Application & Renewal'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.clear));
+    await tester.pumpAndSettle();
+    expect(find.text('Aadhaar'), findsOneWidget);
+
+    await tester.tap(find.text('Aadhaar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eligibility'), findsOneWidget);
+    expect(find.text('Required Documents'), findsOneWidget);
+    expect(find.text('Application Procedures'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Documents'));
     await tester.pumpAndSettle();
     expect(find.text('Document Vault'), findsOneWidget);
-    expect(find.text('Government Photo ID'), findsOneWidget);
+    expect(find.text('Aadhaar Card'), findsOneWidget);
   });
 
   test('Controller adds plan, toggles steps, and updates documents', () async {
@@ -73,7 +99,8 @@ void main() {
     await controller.init();
 
     final initialActive = controller.activePlans.length;
-    final licenseService = CivicCatalog.services[1];
+    final licenseService = CivicCatalog.services
+        .firstWhere((s) => s.id == 'drivers_license');
 
     final plan = await controller.addPlanFromService(licenseService);
     expect(controller.activePlans.length, initialActive + 1);

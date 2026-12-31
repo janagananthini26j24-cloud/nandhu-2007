@@ -21,6 +21,7 @@ class GovService {
     required this.summary,
     required this.processingTime,
     required this.feeEstimate,
+    required this.eligibility,
     required this.steps,
     required this.requiredDocIds,
     this.isOnlineAvailable = true,
@@ -34,6 +35,7 @@ class GovService {
   final String summary;
   final String processingTime;
   final String feeEstimate;
+  final List<String> eligibility;
   final List<String> steps;
   final List<String> requiredDocIds;
   final bool isOnlineAvailable;

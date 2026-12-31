@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../data/civic_catalog.dart';
 import '../models/gov_service.dart';
 import '../providers/civora_controller.dart';
-import '../widgets/service_detail_sheet.dart';
 import '../widgets/status_badge.dart';
+import 'service_detail_screen.dart';
 
 class ServicesScreen extends StatefulWidget {
   const ServicesScreen({
@@ -21,14 +21,32 @@ class ServicesScreen extends StatefulWidget {
 }
 
 class _ServicesScreenState extends State<ServicesScreen> {
+  final TextEditingController _searchController = TextEditingController();
   String _query = '';
   ServiceCategory? _selectedCategory;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  static const List<String> _featuredIds = [
+    'aadhaar_services',
+    'pan_card',
+    'passport_renewal',
+    'gov_certificates',
+  ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final lowerQuery = _query.trim().toLowerCase();
+
+    final featuredServices = CivicCatalog.services
+        .where((s) => _featuredIds.contains(s.id))
+        .toList();
 
     final filtered = CivicCatalog.services.where((service) {
       if (_selectedCategory != null && service.category != _selectedCategory) {
@@ -52,14 +70,20 @@ class _ServicesScreenState extends State<ServicesScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: TextField(
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
               onChanged: (value) => setState(() => _query = value),
               decoration: InputDecoration(
-                hintText: 'Search passports, licenses, permits, taxes...',
+                hintText: 'Search government services by name...',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Clear search',
                         icon: const Icon(Icons.clear),
-                        onPressed: () => setState(() => _query = ''),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
                       )
                     : null,
               ),
@@ -126,107 +150,240 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       ),
                     ),
                   )
-                : ListView.builder(
+                : ListView(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final service = filtered[index];
-                      final isPlanned =
-                          widget.controller.isServicePlanned(service.id);
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () => showServiceDetailSheet(
-                            context: context,
-                            service: service,
-                            controller: widget.controller,
-                            onOpenPlansTab: widget.onOpenPlansTab,
+                    children: [
+                      if (_query.isNotEmpty || _selectedCategory != null) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            '${filtered.length} ${filtered.length == 1 ? 'service' : 'services'} found',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    CircleAvatar(
-                                      backgroundColor: scheme.primaryContainer,
-                                      child: Icon(
-                                        service.category.icon,
-                                        color: scheme.onPrimaryContainer,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                        ),
+                      ],
+                      if (_query.isEmpty && _selectedCategory == null) ...[
+                        Text(
+                          'Essential Citizen Services',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 1.7,
+                          children: featuredServices.map((service) {
+                            return Card(
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(20),
+                                onTap: () => _openDetail(context, service),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Text(
-                                            service.title,
-                                            style: theme.textTheme.titleMedium
-                                                ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                            ),
+                                          Icon(
+                                            _shortIcon(service.id),
+                                            color: scheme.primary,
+                                            size: 22,
                                           ),
-                                          const SizedBox(height: 2),
                                           Text(
-                                            service.agency,
-                                            style: theme.textTheme.bodySmall
+                                            service.feeEstimate,
+                                            style: theme.textTheme.labelSmall
                                                 ?.copyWith(
-                                              color: scheme.onSurfaceVariant,
+                                              color: scheme.primary,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                           ),
                                         ],
                                       ),
-                                    ),
-                                    if (isPlanned)
-                                      const StatusBadge(
-                                        label: 'Planned',
-                                        color: Color(0xFF0F4C81),
-                                        icon: Icons.check,
+                                      Text(
+                                        _shortLabel(service.id),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  service.summary,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                                const SizedBox(height: 12),
-                                Wrap(
-                                  spacing: 12,
-                                  runSpacing: 6,
-                                  children: [
-                                    _MetaTag(
-                                      icon: Icons.schedule_outlined,
-                                      text: service.processingTime,
-                                    ),
-                                    _MetaTag(
-                                      icon: Icons.payments_outlined,
-                                      text: service.feeEstimate,
-                                    ),
-                                    _MetaTag(
-                                      icon: Icons.checklist_outlined,
-                                      text: '${service.steps.length} steps',
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          'All Public Services',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
-                      );
-                    },
+                        const SizedBox(height: 8),
+                      ],
+                      ...filtered.map((service) {
+                        final isPlanned =
+                            widget.controller.isServicePlanned(service.id);
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => _openDetail(context, service),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      CircleAvatar(
+                                        backgroundColor:
+                                            scheme.primaryContainer,
+                                        child: Icon(
+                                          _shortIcon(service.id),
+                                          color: scheme.onPrimaryContainer,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              service.title,
+                                              style: theme.textTheme.titleMedium
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              service.agency,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (isPlanned)
+                                        const StatusBadge(
+                                          label: 'Planned',
+                                          color: Color(0xFF0F4C81),
+                                          icon: Icons.check,
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    service.summary,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 6,
+                                    children: [
+                                      _MetaTag(
+                                        icon: Icons.schedule_outlined,
+                                        text: service.processingTime,
+                                      ),
+                                      _MetaTag(
+                                        icon: Icons.payments_outlined,
+                                        text: service.feeEstimate,
+                                      ),
+                                      _MetaTag(
+                                        icon: Icons.checklist_outlined,
+                                        text: '${service.steps.length} steps',
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ],
                   ),
           ),
         ],
       ),
     );
+  }
+
+  void _openDetail(BuildContext context, GovService service) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ServiceDetailScreen(
+          service: service,
+          controller: widget.controller,
+          onOpenPlansTab: widget.onOpenPlansTab,
+        ),
+      ),
+    );
+  }
+
+  IconData _shortIcon(String serviceId) {
+    switch (serviceId) {
+      case 'aadhaar_services':
+        return Icons.fingerprint_rounded;
+      case 'pan_card':
+        return Icons.credit_card_rounded;
+      case 'passport_renewal':
+        return Icons.travel_explore_rounded;
+      case 'gov_certificates':
+        return Icons.workspace_premium_outlined;
+      case 'drivers_license':
+        return Icons.directions_car_outlined;
+      case 'business_reg':
+        return Icons.storefront_outlined;
+      case 'tax_filing':
+        return Icons.receipt_long_outlined;
+      case 'building_permit':
+        return Icons.home_work_outlined;
+      default:
+        return Icons.account_balance_outlined;
+    }
+  }
+
+  String _shortLabel(String serviceId) {
+    switch (serviceId) {
+      case 'aadhaar_services':
+        return 'Aadhaar';
+      case 'pan_card':
+        return 'PAN Card';
+      case 'passport_renewal':
+        return 'Passport';
+      case 'gov_certificates':
+        return 'Gov Certificates';
+      default:
+        return serviceId;
+    }
   }
 }
 
