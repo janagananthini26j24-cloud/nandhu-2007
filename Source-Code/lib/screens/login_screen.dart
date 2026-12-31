@@ -4,9 +4,11 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     required this.onLoginSuccess,
+    this.onNavigateToRegister,
   });
 
   final ValueChanged<String> onLoginSuccess;
+  final VoidCallback? onNavigateToRegister;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -171,6 +173,24 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    if (widget.onNavigateToRegister != null) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'New to Civora?',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: widget.onNavigateToRegister,
+                            child: const Text('Create Account'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

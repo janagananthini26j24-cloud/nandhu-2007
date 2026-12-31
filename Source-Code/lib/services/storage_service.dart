@@ -13,6 +13,8 @@ class StorageService {
   static const _themeKey = 'civora_theme_v1';
   static const _onboardingKey = 'civora_onboarding_v1';
   static const _userEmailKey = 'civora_user_email_v1';
+  static const _userNameKey = 'civora_user_name_v1';
+  static const _userPhoneKey = 'civora_user_phone_v1';
 
   Future<List<ServicePlan>> loadPlans() async {
     final prefs = await SharedPreferences.getInstance();
@@ -95,6 +97,38 @@ class StorageService {
       await prefs.remove(_userEmailKey);
     } else {
       await prefs.setString(_userEmailKey, email.trim());
+    }
+  }
+
+  Future<String?> loadUserName() async {
+    final prefs = await SharedPreferences.getInstance();
+    final name = prefs.getString(_userNameKey);
+    if (name == null || name.trim().isEmpty) return null;
+    return name;
+  }
+
+  Future<void> saveUserName(String? name) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (name == null || name.trim().isEmpty) {
+      await prefs.remove(_userNameKey);
+    } else {
+      await prefs.setString(_userNameKey, name.trim());
+    }
+  }
+
+  Future<String?> loadUserPhone() async {
+    final prefs = await SharedPreferences.getInstance();
+    final phone = prefs.getString(_userPhoneKey);
+    if (phone == null || phone.trim().isEmpty) return null;
+    return phone;
+  }
+
+  Future<void> saveUserPhone(String? phone) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (phone == null || phone.trim().isEmpty) {
+      await prefs.remove(_userPhoneKey);
+    } else {
+      await prefs.setString(_userPhoneKey, phone.trim());
     }
   }
 

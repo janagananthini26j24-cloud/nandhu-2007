@@ -21,7 +21,9 @@ class HomeScreen extends StatelessWidget {
     final scheme = theme.colorScheme;
     final readinessPercent = (controller.readinessRatio * 100).round();
     final activePlans = controller.activePlans;
-    final upcoming = controller.upcomingPlans;
+    final upcomingTasks = controller.upcomingTasks;
+    final completedTasks = controller.completedTasks;
+    final greetingName = controller.userName?.trim();
 
     return Scaffold(
       appBar: AppBar(
@@ -97,9 +99,11 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Civic Services Planner',
+                  greetingName != null && greetingName.isNotEmpty
+                      ? 'Welcome back, $greetingName'
+                      : 'Civic Services Planner',
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: scheme.onPrimary.withValues(alpha: 0.85),
+                    color: scheme.onPrimary.withValues(alpha: 0.88),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -122,15 +126,22 @@ class HomeScreen extends StatelessWidget {
                     ),
                     Expanded(
                       child: _HeroMetric(
-                        label: 'Doc Readiness',
-                        value: '$readinessPercent%',
+                        label: 'Upcoming',
+                        value: '${upcomingTasks.length}',
                         onPrimary: scheme.onPrimary,
                       ),
                     ),
                     Expanded(
                       child: _HeroMetric(
-                        label: 'Missing Docs',
-                        value: '${controller.missingDocCount}',
+                        label: 'Completed',
+                        value: '${completedTasks.length}',
+                        onPrimary: scheme.onPrimary,
+                      ),
+                    ),
+                    Expanded(
+                      child: _HeroMetric(
+                        label: 'Doc Ready',
+                        value: '$readinessPercent%',
                         onPrimary: scheme.onPrimary,
                       ),
                     ),
@@ -178,20 +189,10 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Quick Life Events',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              TextButton(
-                onPressed: () => onNavigateTab(1),
-                child: const Text('See all'),
-              ),
-            ],
+          _SectionHeader(
+            title: 'Government Services',
+            actionLabel: 'See all',
+            onAction: () => onNavigateTab(1),
           ),
           const SizedBox(height: 8),
           GridView.count(
@@ -200,7 +201,7 @@ class HomeScreen extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.65,
+            childAspectRatio: 1.5,
             children: CivicCatalog.services.take(4).map((service) {
               return Card(
                 child: InkWell(
@@ -217,10 +218,21 @@ class HomeScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Icon(
-                          service.category.icon,
-                          color: scheme.primary,
-                          size: 22,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Icon(
+                              service.category.icon,
+                              color: scheme.primary,
+                              size: 22,
+                            ),
+                            Text(
+                              service.processingTime.split(' ').first,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                         Text(
                           service.title,
@@ -238,97 +250,165 @@ class HomeScreen extends StatelessWidget {
             }).toList(),
           ),
           const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Upcoming Deadlines',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (activePlans.isNotEmpty)
-                TextButton(
-                  onPressed: () => onNavigateTab(2),
-                  child: const Text('My Plans'),
-                ),
-            ],
+          _SectionHeader(
+            title: 'Upcoming Tasks',
+            actionLabel: 'My Plans',
+            onAction: () => onNavigateTab(2),
           ),
           const SizedBox(height: 8),
-          if (upcoming.isEmpty)
+          if (upcomingTasks.isEmpty)
+            const _EmptyDashboardCard(
+              icon: Icons.task_alt_outlined,
+              title: 'All upcoming tasks complete',
+              subtitle: 'Add a government service or custom plan to track new tasks.',
+            )
+          else
             Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.event_available_outlined,
-                      size: 32,
-                      color: scheme.onSurfaceVariant,
+              child: Column(
+                children: upcomingTasks.take(4).map((entry) {
+                  final dateLabel = entry.plan.targetDate != null
+                      ? ' • ${formatRelativeDays(entry.plan.targetDate!)}'
+                      : '';
+                  return CheckboxListTile(
+                    value: entry.step.isCompleted,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    onChanged: (_) => controller.togglePlanStep(
+                      entry.plan.id,
+                      entry.step.id,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'No scheduled deadlines yet',
-                      style: theme.textTheme.titleSmall,
+                    title: Text(
+                      entry.step.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Pick a government service or add a target date in My Plans.',
-                      textAlign: TextAlign.center,
+                    subtitle: Text(
+                      '${entry.plan.title}$dateLabel',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
-                  ],
-                ),
+                  );
+                }).toList(),
               ),
+            ),
+          const SizedBox(height: 22),
+          _SectionHeader(
+            title: 'Completed Tasks',
+            actionLabel: completedTasks.isNotEmpty ? 'View Plans' : null,
+            onAction: completedTasks.isNotEmpty ? () => onNavigateTab(2) : null,
+          ),
+          const SizedBox(height: 8),
+          if (completedTasks.isEmpty)
+            const _EmptyDashboardCard(
+              icon: Icons.check_circle_outline,
+              title: 'No completed tasks yet',
+              subtitle: 'Check off steps as you complete applications and errands.',
             )
           else
-            ...upcoming.take(3).map((plan) {
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  leading: CircleAvatar(
-                    backgroundColor: scheme.primaryContainer,
-                    child: Icon(
-                      plan.category.icon,
-                      color: scheme.onPrimaryContainer,
+            Card(
+              child: Column(
+                children: completedTasks.take(4).map((entry) {
+                  return CheckboxListTile(
+                    value: entry.step.isCompleted,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    onChanged: (_) => controller.togglePlanStep(
+                      entry.plan.id,
+                      entry.step.id,
                     ),
-                  ),
-                  title: Text(
-                    plan.title,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 4),
-                      Text(
-                        '${formatRelativeDays(plan.targetDate!)} • ${formatShortDate(plan.targetDate!)}',
+                    title: Text(
+                      entry.step.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        decoration: TextDecoration.lineThrough,
+                        color: scheme.onSurfaceVariant,
                       ),
-                      const SizedBox(height: 6),
-                      LinearProgressIndicator(
-                        value: plan.progress,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ],
-                  ),
-                  trailing: Text(
-                    '${plan.completedCount}/${plan.steps.length}',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w700,
                     ),
-                  ),
-                  onTap: () => onNavigateTab(2),
-                ),
-              );
-            }),
+                    subtitle: Text(
+                      entry.plan.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        if (actionLabel != null && onAction != null)
+          TextButton(
+            onPressed: onAction,
+            child: Text(actionLabel!),
+          ),
+      ],
+    );
+  }
+}
+
+class _EmptyDashboardCard extends StatelessWidget {
+  const _EmptyDashboardCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          children: [
+            Icon(icon, size: 32, color: scheme.onSurfaceVariant),
+            const SizedBox(height: 8),
+            Text(title, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -353,7 +433,7 @@ class _HeroMetric extends StatelessWidget {
       children: [
         Text(
           value,
-          style: theme.textTheme.headlineSmall?.copyWith(
+          style: theme.textTheme.titleLarge?.copyWith(
             color: onPrimary,
             fontWeight: FontWeight.w800,
           ),

@@ -6,6 +6,7 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/plans_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/services_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
@@ -32,6 +33,7 @@ class _CivoraAppState extends State<CivoraApp> {
   late final CivoraController _controller;
   late final bool _ownsController;
   late bool _splashDone;
+  bool _showRegister = false;
   int _selectedIndex = 0;
 
   @override
@@ -94,10 +96,30 @@ class _CivoraAppState extends State<CivoraApp> {
                         onFinished: _controller.completeOnboarding,
                       )
                     : (widget.showLogin && !_controller.isLoggedIn)
-                        ? LoginScreen(
-                            key: const ValueKey('login'),
-                            onLoginSuccess: _controller.signIn,
-                          )
+                        ? (_showRegister
+                            ? RegisterScreen(
+                                key: const ValueKey('register'),
+                                onRegisterSuccess: ({
+                                  required name,
+                                  required mobileNumber,
+                                  required email,
+                                }) {
+                                  _showRegister = false;
+                                  _controller.registerUser(
+                                    name: name,
+                                    mobileNumber: mobileNumber,
+                                    email: email,
+                                  );
+                                },
+                                onNavigateToLogin: () =>
+                                    setState(() => _showRegister = false),
+                              )
+                            : LoginScreen(
+                                key: const ValueKey('login'),
+                                onLoginSuccess: _controller.signIn,
+                                onNavigateToRegister: () =>
+                                    setState(() => _showRegister = true),
+                              ))
                         : Scaffold(
                             key: const ValueKey('shell'),
                     body: IndexedStack(

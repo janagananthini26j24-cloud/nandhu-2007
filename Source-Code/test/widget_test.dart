@@ -49,6 +49,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Civora'), findsOneWidget);
+    expect(find.text('Government Services'), findsOneWidget);
+    expect(find.text('Upcoming Tasks'), findsOneWidget);
+    expect(find.text('Completed Tasks'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Services'), findsOneWidget);
     expect(find.text('My Plans'), findsOneWidget);
@@ -163,6 +166,55 @@ void main() {
 
     expect(controller.isLoggedIn, isTrue);
     expect(controller.userEmail, 'alex@civora.gov');
+    expect(find.text('Civic Services Planner'), findsOneWidget);
+  });
+
+  testWidgets('Registration page validates fields and registers user',
+      (tester) async {
+    final controller = CivoraController();
+    await controller.init();
+    await controller.completeOnboarding();
+
+    await tester.pumpWidget(
+      CivoraApp(controller: controller, showSplash: false),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create Civora Account'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your full name'), findsOneWidget);
+    expect(find.text('Please enter your mobile number'), findsOneWidget);
+    expect(find.text('Please enter your email address'), findsOneWidget);
+    expect(find.text('Please create a password'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full name'),
+      'Maya Lin',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Mobile number'),
+      '9876543210',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email address'),
+      'maya@civora.gov',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'pass1234',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+    await tester.pumpAndSettle();
+
+    expect(controller.isLoggedIn, isTrue);
+    expect(controller.userName, 'Maya Lin');
+    expect(controller.userPhone, '9876543210');
+    expect(controller.userEmail, 'maya@civora.gov');
     expect(find.text('Civic Services Planner'), findsOneWidget);
   });
 }

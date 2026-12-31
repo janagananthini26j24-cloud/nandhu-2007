@@ -5,6 +5,16 @@ import '../models/gov_service.dart';
 import '../models/service_plan.dart';
 import '../services/storage_service.dart';
 
+class DashboardTask {
+  const DashboardTask({
+    required this.plan,
+    required this.step,
+  });
+
+  final ServicePlan plan;
+  final PlanStep step;
+}
+
 class CivoraController extends ChangeNotifier {
   CivoraController({StorageService? storage})
       : _storage = storage ?? StorageService();
@@ -16,6 +26,8 @@ class CivoraController extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   bool _hasCompletedOnboarding = false;
   String? _userEmail;
+  String? _userName;
+  String? _userPhone;
   bool _isLoaded = false;
 
   List<ServicePlan> get plans => List.unmodifiable(_plans);
@@ -27,6 +39,8 @@ class CivoraController extends ChangeNotifier {
   ThemeMode get themeMode => _themeMode;
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
   String? get userEmail => _userEmail;
+  String? get userName => _userName;
+  String? get userPhone => _userPhone;
   bool get isLoggedIn => _userEmail != null && _userEmail!.isNotEmpty;
   bool get isLoaded => _isLoaded;
 
@@ -44,6 +58,30 @@ class CivoraController extends ChangeNotifier {
     final list = activePlans.where((p) => p.targetDate != null).toList();
     list.sort((a, b) => a.targetDate!.compareTo(b.targetDate!));
     return list;
+  }
+
+  List<DashboardTask> get upcomingTasks {
+    final tasks = <DashboardTask>[];
+    for (final plan in activePlans) {
+      for (final step in plan.steps) {
+        if (!step.isCompleted) {
+          tasks.add(DashboardTask(plan: plan, step: step));
+        }
+      }
+    }
+    return tasks;
+  }
+
+  List<DashboardTask> get completedTasks {
+    final tasks = <DashboardTask>[];
+    for (final plan in _plans) {
+      for (final step in plan.steps) {
+        if (step.isCompleted) {
+          tasks.add(DashboardTask(plan: plan, step: step));
+        }
+      }
+    }
+    return tasks;
   }
 
   DocumentItem? docById(String id) {
@@ -64,12 +102,16 @@ class CivoraController extends ChangeNotifier {
       _storage.loadThemeMode(),
       _storage.loadOnboardingComplete(),
       _storage.loadUserEmail(),
+      _storage.loadUserName(),
+      _storage.loadUserPhone(),
     ]);
     _plans = results[0] as List<ServicePlan>;
     _documents = results[1] as List<DocumentItem>;
     _themeMode = results[2] as ThemeMode;
     _hasCompletedOnboarding = results[3] as bool;
     _userEmail = results[4] as String?;
+    _userName = results[5] as String?;
+    _userPhone = results[6] as String?;
     _isLoaded = true;
     notifyListeners();
   }
@@ -254,9 +296,31 @@ class CivoraController extends ChangeNotifier {
     await _storage.saveUserEmail(_userEmail);
   }
 
+  Future<void> registerUser({
+    required String name,
+    required String mobileNumber,
+    required String email,
+  }) async {
+    _userName = name.trim();
+    _userPhone = mobileNumber.trim();
+    _userEmail = email.trim();
+    notifyListeners();
+    await Future.wait([
+      _storage.saveUserName(_userName),
+      _storage.saveUserPhone(_userPhone),
+      _storage.saveUserEmail(_userEmail),
+    ]);
+  }
+
   Future<void> signOut() async {
     _userEmail = null;
+    _userName = null;
+    _userPhone = null;
     notifyListeners();
-    await _storage.saveUserEmail(null);
+    await Future.wait([
+      _storage.saveUserEmail(null),
+      _storage.saveUserName(null),
+      _storage.saveUserPhone(null),
+    ]);
   }
 }
