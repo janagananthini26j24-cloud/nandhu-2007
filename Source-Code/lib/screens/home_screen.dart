@@ -4,6 +4,7 @@ import '../data/civic_catalog.dart';
 import '../providers/civora_controller.dart';
 import '../utils/date_utils.dart';
 import 'add_task_screen.dart';
+import 'completed_tasks_screen.dart';
 import 'service_detail_screen.dart';
 import 'upcoming_activities_screen.dart';
 
@@ -359,8 +360,12 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 22),
           _SectionHeader(
             title: 'Completed Tasks',
-            actionLabel: completedTasks.isNotEmpty ? 'View Plans' : null,
-            onAction: completedTasks.isNotEmpty ? () => onNavigateTab(2) : null,
+            actionLabel: 'View All',
+            onAction: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CompletedTasksScreen(controller: controller),
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           if (completedTasks.isEmpty)

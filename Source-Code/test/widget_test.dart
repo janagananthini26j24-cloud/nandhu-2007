@@ -223,6 +223,30 @@ void main() {
     );
   });
 
+  testWidgets('Completed Activities page shows finished tasks', (tester) async {
+    final controller = CivoraController();
+    await controller.init();
+
+    await tester.pumpWidget(
+      CivoraApp(
+        controller: controller,
+        showSplash: false,
+        showOnboarding: false,
+        showLogin: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final viewAllButtons = find.text('View All');
+    await tester.ensureVisible(viewAllButtons.last);
+    await tester.tap(viewAllButtons.last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Completed Activities'), findsOneWidget);
+    expect(find.text('Tasks Finished'), findsOneWidget);
+    expect(find.text('Done'), findsWidgets);
+  });
+
   testWidgets('Onboarding screens explain services, planning, and tracking',
       (tester) async {
     final controller = CivoraController();
