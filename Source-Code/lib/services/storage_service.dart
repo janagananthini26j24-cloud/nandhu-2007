@@ -1,13 +1,20 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/civic_catalog.dart';
 import '../models/document_item.dart';
 import '../models/service_plan.dart';
+import 'database_service.dart';
 
 class StorageService {
+  StorageService({DatabaseService? databaseService})
+      : _db = databaseService ?? DatabaseService();
+
+  final DatabaseService _db;
+
   static const _plansKey = 'civora_plans_v1';
   static const _docsKey = 'civora_docs_v1';
   static const _themeKey = 'civora_theme_v1';
@@ -19,10 +26,34 @@ class StorageService {
   static const _reminderLeadDaysKey = 'civora_reminder_lead_days_v1';
 
   Future<List<ServicePlan>> loadPlans() async {
+    if (!kIsWeb) {
+      try {
+        final dbPlans = await _db.loadPlans();
+        if (dbPlans.isNotEmpty) {
+          return dbPlans;
+        }
+        final legacy = await _loadLegacyPrefsPlans();
+        if (legacy.isNotEmpty) {
+          await _db.saveAllPlans(legacy);
+          return legacy;
+        }
+        final starter = _starterPlans();
+        await _db.saveAllPlans(starter);
+        return starter;
+      } catch (_) {
+        // Fall back to SharedPreferences in environments without SQLite plugin.
+      }
+    }
+
+    final legacy = await _loadLegacyPrefsPlans();
+    return legacy.isNotEmpty ? legacy : _starterPlans();
+  }
+
+  Future<List<ServicePlan>> _loadLegacyPrefsPlans() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_plansKey);
     if (raw == null || raw.isEmpty) {
-      return _starterPlans();
+      return [];
     }
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
@@ -30,11 +61,18 @@ class StorageService {
           .map((e) => ServicePlan.fromJson(e as Map<String, dynamic>))
           .toList();
     } catch (_) {
-      return _starterPlans();
+      return [];
     }
   }
 
   Future<void> savePlans(List<ServicePlan> plans) async {
+    if (!kIsWeb) {
+      try {
+        await _db.saveAllPlans(plans);
+      } catch (_) {
+        // Fall back to SharedPreferences if SQLite is unavailable.
+      }
+    }
     final prefs = await SharedPreferences.getInstance();
     final encoded = jsonEncode(plans.map((p) => p.toJson()).toList());
     await prefs.setString(_plansKey, encoded);

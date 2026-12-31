@@ -1,10 +1,14 @@
 import 'package:civora/app.dart';
 import 'package:civora/data/civic_catalog.dart';
 import 'package:civora/models/document_item.dart';
+import 'package:civora/models/gov_service.dart';
+import 'package:civora/models/service_plan.dart';
 import 'package:civora/providers/civora_controller.dart';
+import 'package:civora/services/database_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   setUp(() {
@@ -320,6 +324,41 @@ void main() {
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(controller.themeMode, ThemeMode.dark);
+  });
+
+  test('SQLite DatabaseService stores plans, tasks, and completion status',
+      () async {
+    sqfliteFfiInit();
+    final dbService = DatabaseService(
+      databaseFactoryOverride: databaseFactoryFfi,
+      databasePathOverride: inMemoryDatabasePath,
+    );
+
+    final plan = ServicePlan(
+      id: 'sql_plan_1',
+      serviceId: 'aadhaar_services',
+      title: 'Aadhaar Address Update',
+      agency: 'UIDAI',
+      category: ServiceCategory.identity,
+      targetDate: DateTime(2027, 3, 15),
+      appointmentNote: 'Seva Kendra Counter 1',
+      requiredDocIds: const ['national_id', 'proof_address'],
+      createdAt: DateTime(2027, 1, 1),
+      steps: const [
+        PlanStep(id: 's1', title: 'Book slot', isCompleted: true),
+        PlanStep(id: 's2', title: 'Submit documents', isCompleted: false),
+      ],
+    );
+
+    await dbService.saveAllPlans([plan]);
+    final loaded = await dbService.loadPlans();
+    expect(loaded.length, 1);
+    expect(loaded.first.title, 'Aadhaar Address Update');
+    expect(loaded.first.steps.length, 2);
+    expect(loaded.first.steps[0].isCompleted, isTrue);
+    expect(loaded.first.steps[1].isCompleted, isFalse);
+
+    await dbService.close();
   });
 
   testWidgets('Onboarding screens explain services, planning, and tracking',
