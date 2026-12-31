@@ -101,8 +101,13 @@ void main() {
 
     await tester.tap(find.text('Documents'));
     await tester.pumpAndSettle();
-    expect(find.text('Document Vault'), findsOneWidget);
-    expect(find.text('Aadhaar Card'), findsOneWidget);
+    expect(find.text('Document Checklist'), findsOneWidget);
+    expect(find.text('By Service'), findsOneWidget);
+    expect(find.text('All Documents'), findsOneWidget);
+
+    await tester.tap(find.text('All Documents'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aadhaar Card'), findsWidgets);
   });
 
   test('Controller adds plan, toggles steps, and updates documents', () async {
