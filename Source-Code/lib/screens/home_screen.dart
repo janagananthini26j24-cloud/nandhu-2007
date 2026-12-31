@@ -47,6 +47,12 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          if (controller.isLoggedIn)
+            IconButton(
+              tooltip: 'Sign out (${controller.userEmail})',
+              onPressed: controller.signOut,
+              icon: const Icon(Icons.logout_rounded),
+            ),
           PopupMenuButton<ThemeMode>(
             tooltip: 'Appearance',
             icon: Icon(

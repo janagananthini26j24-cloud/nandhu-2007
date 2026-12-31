@@ -11,6 +11,8 @@ class StorageService {
   static const _plansKey = 'civora_plans_v1';
   static const _docsKey = 'civora_docs_v1';
   static const _themeKey = 'civora_theme_v1';
+  static const _onboardingKey = 'civora_onboarding_v1';
+  static const _userEmailKey = 'civora_user_email_v1';
 
   Future<List<ServicePlan>> loadPlans() async {
     final prefs = await SharedPreferences.getInstance();
@@ -68,6 +70,32 @@ class StorageService {
   Future<void> saveThemeMode(ThemeMode mode) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_themeKey, mode.name);
+  }
+
+  Future<bool> loadOnboardingComplete() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_onboardingKey) ?? false;
+  }
+
+  Future<void> saveOnboardingComplete(bool completed) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardingKey, completed);
+  }
+
+  Future<String?> loadUserEmail() async {
+    final prefs = await SharedPreferences.getInstance();
+    final email = prefs.getString(_userEmailKey);
+    if (email == null || email.trim().isEmpty) return null;
+    return email;
+  }
+
+  Future<void> saveUserEmail(String? email) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (email == null || email.trim().isEmpty) {
+      await prefs.remove(_userEmailKey);
+    } else {
+      await prefs.setString(_userEmailKey, email.trim());
+    }
   }
 
   List<ServicePlan> _starterPlans() {

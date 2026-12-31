@@ -16,7 +16,13 @@ void main() {
     final controller = CivoraController();
     await controller.init();
 
-    await tester.pumpWidget(CivoraApp(controller: controller));
+    await tester.pumpWidget(
+      CivoraApp(
+        controller: controller,
+        showOnboarding: false,
+        showLogin: false,
+      ),
+    );
     expect(find.text('Civora'), findsOneWidget);
     expect(find.text('Government Services Planner'), findsOneWidget);
     expect(find.byIcon(Icons.account_balance_rounded), findsOneWidget);
@@ -33,7 +39,12 @@ void main() {
     await controller.init();
 
     await tester.pumpWidget(
-      CivoraApp(controller: controller, showSplash: false),
+      CivoraApp(
+        controller: controller,
+        showSplash: false,
+        showOnboarding: false,
+        showLogin: false,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -73,5 +84,85 @@ void main() {
     final beforeReady = controller.readyDocCount;
     await controller.updateDocumentStatus('birth_cert', DocumentStatus.ready);
     expect(controller.readyDocCount, beforeReady + 1);
+  });
+
+  testWidgets('Onboarding screens explain services, planning, and tracking',
+      (tester) async {
+    final controller = CivoraController();
+    await controller.init();
+
+    await tester.pumpWidget(
+      CivoraApp(
+        controller: controller,
+        showSplash: false,
+        showLogin: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Government Services, Simplified'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Smart Task & Document Planning'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Track Progress Offline, Anytime'), findsOneWidget);
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+
+    expect(controller.hasCompletedOnboarding, isTrue);
+    expect(find.text('Civic Services Planner'), findsOneWidget);
+  });
+
+  testWidgets('Login screen validates email and password then signs in',
+      (tester) async {
+    final controller = CivoraController();
+    await controller.init();
+    await controller.completeOnboarding();
+
+    await tester.pumpWidget(
+      CivoraApp(controller: controller, showSplash: false),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in to Civora'), findsOneWidget);
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your email address'), findsOneWidget);
+    expect(find.text('Please enter your password'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email address'),
+      'bad-email',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      '123',
+    );
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address'), findsOneWidget);
+    expect(
+      find.text('Password must be at least 6 characters'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email address'),
+      'alex@civora.gov',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'secure123',
+    );
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+
+    expect(controller.isLoggedIn, isTrue);
+    expect(controller.userEmail, 'alex@civora.gov');
+    expect(find.text('Civic Services Planner'), findsOneWidget);
   });
 }

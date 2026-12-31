@@ -14,6 +14,8 @@ class CivoraController extends ChangeNotifier {
   List<ServicePlan> _plans = [];
   List<DocumentItem> _documents = [];
   ThemeMode _themeMode = ThemeMode.system;
+  bool _hasCompletedOnboarding = false;
+  String? _userEmail;
   bool _isLoaded = false;
 
   List<ServicePlan> get plans => List.unmodifiable(_plans);
@@ -23,6 +25,9 @@ class CivoraController extends ChangeNotifier {
       _plans.where((p) => p.isArchived).toList();
   List<DocumentItem> get documents => List.unmodifiable(_documents);
   ThemeMode get themeMode => _themeMode;
+  bool get hasCompletedOnboarding => _hasCompletedOnboarding;
+  String? get userEmail => _userEmail;
+  bool get isLoggedIn => _userEmail != null && _userEmail!.isNotEmpty;
   bool get isLoaded => _isLoaded;
 
   int get readyDocCount =>
@@ -57,10 +62,14 @@ class CivoraController extends ChangeNotifier {
       _storage.loadPlans(),
       _storage.loadDocuments(),
       _storage.loadThemeMode(),
+      _storage.loadOnboardingComplete(),
+      _storage.loadUserEmail(),
     ]);
     _plans = results[0] as List<ServicePlan>;
     _documents = results[1] as List<DocumentItem>;
     _themeMode = results[2] as ThemeMode;
+    _hasCompletedOnboarding = results[3] as bool;
+    _userEmail = results[4] as String?;
     _isLoaded = true;
     notifyListeners();
   }
@@ -230,5 +239,24 @@ class CivoraController extends ChangeNotifier {
     _themeMode = mode;
     notifyListeners();
     await _storage.saveThemeMode(mode);
+  }
+
+  Future<void> completeOnboarding() async {
+    if (_hasCompletedOnboarding) return;
+    _hasCompletedOnboarding = true;
+    notifyListeners();
+    await _storage.saveOnboardingComplete(true);
+  }
+
+  Future<void> signIn(String email) async {
+    _userEmail = email.trim();
+    notifyListeners();
+    await _storage.saveUserEmail(_userEmail);
+  }
+
+  Future<void> signOut() async {
+    _userEmail = null;
+    notifyListeners();
+    await _storage.saveUserEmail(null);
   }
 }

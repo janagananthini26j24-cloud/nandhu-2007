@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'providers/civora_controller.dart';
 import 'screens/documents_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/plans_screen.dart';
 import 'screens/services_screen.dart';
 import 'screens/splash_screen.dart';
@@ -13,10 +15,14 @@ class CivoraApp extends StatefulWidget {
     super.key,
     this.controller,
     this.showSplash = true,
+    this.showOnboarding = true,
+    this.showLogin = true,
   });
 
   final CivoraController? controller;
   final bool showSplash;
+  final bool showOnboarding;
+  final bool showLogin;
 
   @override
   State<CivoraApp> createState() => _CivoraAppState();
@@ -82,8 +88,18 @@ class _CivoraAppState extends State<CivoraApp> {
                       }
                     },
                   )
-                : Scaffold(
-                    key: const ValueKey('shell'),
+                : (widget.showOnboarding && !_controller.hasCompletedOnboarding)
+                    ? OnboardingScreen(
+                        key: const ValueKey('onboarding'),
+                        onFinished: _controller.completeOnboarding,
+                      )
+                    : (widget.showLogin && !_controller.isLoggedIn)
+                        ? LoginScreen(
+                            key: const ValueKey('login'),
+                            onLoginSuccess: _controller.signIn,
+                          )
+                        : Scaffold(
+                            key: const ValueKey('shell'),
                     body: IndexedStack(
                       index: _selectedIndex,
                       children: destinations,
